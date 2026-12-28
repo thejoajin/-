@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>회사 소개 · 아카이브</title>
+<style>
+:root{
+  --paper:#f3efe6; --paper2:#ebe5d8; --ink:#1d1b18; --mute:#6f695e; --line:#d6cfbf;
+  --clay:#b4603a; --celadon:#6f9684; --cobalt:#2c4a8a; --ash:#8a8478; --gold:#b08a3c; --plum:#7a4a63;
+  --serif:"Noto Serif KR","Nanum Myeongjo","Apple SD Gothic Neo",Batang,serif;
+  --sans:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+h1,h2,h3{font-family:var(--serif);font-weight:600;letter-spacing:-.02em;margin:0}
+.wrap{max-width:1280px;margin:0 auto;padding:0 28px}
+.eyebrow{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute)}
+
+/* 안내 띠 */
+.notice{background:var(--ink);color:var(--paper);font-size:13px;text-align:center;padding:8px 16px}
+.notice b{color:#e9b48f}
+
+/* 내비 */
+nav{position:sticky;top:0;z-index:30;background:rgba(243,239,230,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:24px;height:56px}
+nav .brand{font-family:var(--serif);font-weight:700;font-size:18px;margin-right:auto}
+nav a{color:var(--ink);text-decoration:none;font-size:14px}
+nav a:hover{color:var(--clay)}
+.btn{border:1px solid var(--ink);background:var(--ink);color:var(--paper);border-radius:999px;padding:8px 18px;font-size:14px}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn:hover{background:var(--clay);border-color:var(--clay);color:#fff}
+
+/* 히어로 */
+.hero{padding:96px 0 72px;position:relative;overflow:hidden}
+.hero h1{font-size:clamp(40px,6.4vw,88px);line-height:1.08;max-width:14em}
+.hero h1 em{font-style:normal;color:var(--clay)}
+.hero p.lead{font-size:clamp(16px,1.5vw,20px);color:var(--mute);max-width:38em;margin:28px 0 36px}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap}
+.vessel{position:absolute;right:-60px;top:40px;width:min(36vw,460px);opacity:.55;pointer-events:none;z-index:0}
+.hero .wrap>:not(.vessel){position:relative;z-index:1}
+@media(max-width:820px){.vessel{opacity:.18}}
+
+/* 숫자 성과 */
+.stats{border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);display:grid;grid-template-columns:repeat(4,1fr)}
+.stat{padding:28px 24px;border-right:1px solid var(--line)}
+.stat:last-child{border-right:0}
+.stat .num{font-family:var(--serif);font-size:clamp(36px,4.6vw,64px);font-weight:700;line-height:1}
+.stat .num small{font-size:.4em;margin-left:4px;font-weight:500}
+.stat .lab{color:var(--mute);font-size:14px;margin-top:8px}
+@media(max-width:720px){.stats{grid-template-columns:1fr 1fr}.stat:nth-child(2){border-right:0}.stat:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+
+section{padding:88px 0}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:32px}
+.sec-head h2{font-size:clamp(28px,3.4vw,46px)}
+.sec-head p{color:var(--mute);max-width:34em;margin:8px 0 0}
+
+/* 아카이브 */
+#archive{background:var(--paper2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:28px}
+.modes{display:flex;gap:6px;flex-wrap:wrap;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:5px}
+.modes button{border:0;background:transparent;border-radius:999px;padding:8px 16px;font-size:14px;transition:.25s}
+.modes button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.toolbar input{margin-left:auto;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:9px 16px;font:inherit;font-size:14px;min-width:200px}
+.mode-desc{color:var(--mute);font-size:14px;margin:-12px 0 24px;min-height:1.6em}
+#stage{position:relative;transition:height .9s cubic-bezier(.2,.8,.2,1)}
+.glabel{position:absolute;left:0;top:0;opacity:0;transition:opacity .5s .45s, transform .9s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.glabel.on{opacity:1}
+.glabel .big{font-family:var(--serif);font-weight:700;font-size:34px;line-height:1.1}
+.glabel .sub{font-size:13px;color:var(--mute)}
+.glabel.cell .big{font-size:22px}
+.glabel i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:middle}
+.card{position:absolute;left:0;top:0;background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden;text-align:left;padding:0;
+  transition:transform .95s cubic-bezier(.2,.85,.2,1),width .95s cubic-bezier(.2,.85,.2,1),height .95s cubic-bezier(.2,.85,.2,1),opacity .4s,box-shadow .25s;will-change:transform}
+.card:hover{box-shadow:0 14px 34px rgba(40,30,15,.18);z-index:5}
+.card:focus-visible{outline:3px solid var(--cobalt);outline-offset:2px}
+.card.hide{opacity:0;pointer-events:none}
+.card{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}
+.card .cover{height:58%;flex:none;position:relative;overflow:hidden}
+.card .cover img,.card .cover svg{width:100%;height:100%;object-fit:cover;display:block}
+.card .yr{position:absolute;left:10px;top:10px;background:rgba(29,27,24,.82);color:#fff;font-size:11px;padding:3px 9px;border-radius:999px}
+.card .body{padding:12px 14px}
+.card .t{font-family:var(--serif);font-weight:600;font-size:16px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .c{font-size:12px;color:var(--mute);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .k{margin-top:8px;font-size:12px;font-weight:600;color:var(--clay)}
+.card.compact .cover{height:100%}
+.card.compact .body{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(20,16,10,.82));color:#fff;padding:22px 10px 8px}
+.card.compact .t{font-size:12.5px;-webkit-line-clamp:2}
+.card.compact .c,.card.compact .k,.card.compact .yr{display:none}
+.empty{padding:60px 0;text-align:center;color:var(--mute)}
+
+/* 이야기 */
+.story{display:grid;grid-template-columns:1fr;gap:0;border-left:1px solid var(--ink);margin-left:8px}
+.chap{position:relative;padding:0 0 48px 36px;display:grid;grid-template-columns:150px 1fr;gap:24px}
+.chap:before{content:"";position:absolute;left:-7px;top:8px;width:13px;height:13px;border-radius:50%;background:var(--paper);border:2px solid var(--ink)}
+.chap.k-도자:before{background:var(--clay)} .chap.k-강의:before{background:var(--cobalt)} .chap.k-경험:before{background:var(--celadon)} .chap.k-회사:before{background:var(--ink)}
+.chap .when{font-family:var(--serif);font-size:22px;font-weight:700}
+.chap .when span{display:block;font:500 12px var(--sans);letter-spacing:.14em;color:var(--mute);margin-top:4px}
+.chap h3{font-size:24px;margin-bottom:8px}
+.chap p{margin:0 0 10px;color:#3b372f;max-width:44em}
+.chap ul{margin:0;padding-left:18px;color:var(--mute);font-size:14px}
+.chap .lesson{display:inline-block;margin-top:10px;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;background:var(--paper2)}
+@media(max-width:680px){.chap{grid-template-columns:1fr;gap:6px}}
+
+/* 함께 할 일 */
+#together{background:var(--ink);color:var(--paper)}
+#together .sec-head p,#together .eyebrow{color:#b9b1a2}
+.offers{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.offer{border:1px solid #47423a;border-radius:16px;padding:26px;display:flex;flex-direction:column;gap:12px;background:#24211d}
+.offer .no{font-family:var(--serif);font-size:13px;color:#e9b48f;letter-spacing:.2em}
+.offer h3{font-size:22px}
+.offer p{margin:0;color:#cfc8ba;font-size:15px}
+.offer dl{margin:0;font-size:13px;color:#b9b1a2;display:grid;grid-template-columns:auto 1fr;gap:4px 12px}
+.offer dt{color:#8f887b}.offer dd{margin:0}
+.offer button{margin-top:auto;align-self:flex-start;border:1px solid #6b655a;background:transparent;color:var(--paper);border-radius:999px;padding:7px 14px;font-size:13px}
+.offer button:hover{background:var(--clay);border-color:var(--clay)}
+.fit{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.fit>div{border:1px solid #47423a;border-radius:16px;padding:24px}
+.fit h4{margin:0 0 8px;font-family:var(--serif);font-size:18px}
+.fit ul{margin:0;padding-left:18px;color:#cfc8ba;font-size:14px}
+@media(max-width:680px){.fit{grid-template-columns:1fr}}
+
+footer{padding:64px 0;text-align:center}
+footer h2{font-size:clamp(28px,4vw,52px);margin-bottom:16px}
+footer p{color:var(--mute)}
+
+/* 상세 */
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(20,16,10,.55);display:none;overflow:auto;padding:4vh 16px}
+.overlay.on{display:block}
+.sheet{max-width:1040px;margin:0 auto;background:var(--paper);border-radius:20px;overflow:hidden;animation:rise .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{transform:translateY(30px);opacity:0}}
+.sheet .top{position:relative;height:min(46vh,400px)}
+.sheet .top img,.sheet .top svg{width:100%;height:100%;object-fit:cover;display:block}
+.sheet .x{position:absolute;right:16px;top:16px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(29,27,24,.8);color:#fff;font-size:18px}
+.sheet .in{padding:36px clamp(20px,5vw,56px) 48px}
+.sheet h2{font-size:clamp(26px,3.6vw,42px);margin:8px 0 6px}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 22px}
+.tag{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:3px 11px;background:var(--paper2)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);margin:26px 0}
+.kpi{padding:18px 16px;border-right:1px solid var(--line)}
+.kpi:last-child{border-right:0}
+.kpi b{font-family:var(--serif);font-size:34px;line-height:1.1;display:block}
+.kpi span{font-size:13px;color:var(--mute)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+@media(max-width:720px){.two{grid-template-columns:1fr}}
+.two h4,.gal-h{font-size:12px;letter-spacing:.2em;color:var(--mute);margin:0 0 10px;font-weight:600}
+.quals{list-style:none;margin:0;padding:0}
+.quals li{padding:10px 0 10px 18px;border-bottom:1px solid var(--line);position:relative}
+.quals li:before{content:"";position:absolute;left:0;top:19px;width:7px;height:7px;border-radius:50%;background:var(--clay)}
+blockquote{margin:16px 0 0;padding:14px 18px;border-left:3px solid var(--clay);background:var(--paper2);font-family:var(--serif);font-size:17px}
+blockquote cite{display:block;font:500 12px var(--sans);color:var(--mute);margin-top:6px;font-style:normal}
+.gal{margin-top:10px;display:grid;gap:8px}
+.gal figure{margin:0;border-radius:10px;overflow:hidden;background:var(--paper2)}
+.gal img,.gal svg{width:100%;height:100%;object-fit:cover;display:block}
+/* 프로젝트 성격별 사진 배치 */
+.gal.quiet{grid-template-columns:1.6fr 1fr;grid-auto-rows:240px}            /* 공예: 여백 많은 큰 컷 */
+.gal.quiet figure:first-child{grid-row:span 2}
+.gal.contact{grid-template-columns:repeat(4,1fr);grid-auto-rows:120px}        /* 교육: 현장 컨택트 시트 */
+.gal.wide{grid-template-columns:1fr;grid-auto-rows:260px}                     /* 전시·공간: 파노라마 */
+.gal.wide figure:nth-child(n+2){display:inline-block}
+.gal.mosaic{grid-template-columns:repeat(3,1fr);grid-auto-rows:150px}         /* 브랜딩·콘텐츠: 모자이크 */
+.gal.mosaic figure:nth-child(4n+1){grid-column:span 2;grid-row:span 2}
+.gal.strip{grid-auto-flow:column;grid-auto-columns:260px;grid-template-rows:190px;overflow-x:auto}  /* 지역·행사: 필름 스트립 */
+.rel{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.rel button{border:1px solid var(--line);background:var(--paper2);border-radius:999px;padding:5px 13px;font-size:13px}
+.rel button:hover{border-color:var(--ink)}
+
+/* 발표 모드 */
+#deck{position:fixed;inset:0;z-index:80;background:#141210;color:#f3efe6;display:none}
+#deck.on{display:block}
+.slide{position:absolute;inset:0;display:grid;opacity:0;transform:translateX(40px);transition:.55s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.slide.cur{opacity:1;transform:none;pointer-events:auto}
+.slide.title{place-content:center;text-align:center;padding:6vw}
+.slide.title h2{font-size:clamp(48px,9vw,140px);line-height:1}
+.slide.title p{font-size:clamp(16px,2vw,26px);color:#b9b1a2;margin-top:2vh}
+.slide.proj{grid-template-columns:1.1fr 1fr}
+.slide.proj .pic{position:relative;overflow:hidden}
+.slide.proj .pic img,.slide.proj .pic svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.slide.proj .txt{padding:6vh 5vw;display:flex;flex-direction:column;justify-content:center;gap:2vh;overflow:auto}
+.slide.proj h2{font-size:clamp(28px,4vw,60px);line-height:1.12}
+.slide.proj .sum{font-size:clamp(15px,1.4vw,21px);color:#cfc8ba}
+.slide.proj .kp{display:flex;gap:3vw;flex-wrap:wrap}
+.slide.proj .kp b{font-family:var(--serif);font-size:clamp(30px,4vw,64px);color:#e9b48f;display:block;line-height:1}
+.slide.proj .kp span{font-size:13px;color:#b9b1a2}
+.slide.proj ul{margin:0;padding-left:20px;font-size:clamp(14px,1.25vw,19px);color:#e3ddd0}
+@media(max-width:820px){.slide.proj{grid-template-columns:1fr;grid-template-rows:38vh 1fr}}
+.deckbar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:14px;padding:14px 22px;font-size:13px;color:#b9b1a2;z-index:2}
+.deckbar .prog{flex:1;height:2px;background:#3a352e}
+.deckbar .prog i{display:block;height:100%;background:#e9b48f;transition:width .4s}
+.deckbar button{border:1px solid #5a544a;background:rgba(20,18,16,.6);color:#f3efe6;border-radius:999px;padding:6px 14px}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<div class="notice" id="notice">현재 <b>틀(템플릿) 상태</b>입니다 — 프로젝트·성과·사진은 실제 자료를 받는 대로 채워집니다. 대괄호 [ ] 안은 모두 입력 자리입니다.</div>
+
+<nav><div class="wrap">
+  <span class="brand" id="brand"></span>
+  <a href="#archive">아카이브</a><a href="#story">이야기</a><a href="#together">함께 할 일</a>
+  <button class="btn" id="playTop">▶ 발표 모드</button>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <svg class="vessel" viewBox="0 0 400 480" aria-hidden="true">
+    <defs><linearGradient id="vg" x1="0" x2="1"><stop offset="0" stop-color="#cfd9cf"/><stop offset=".5" stop-color="#eef0e6"/><stop offset="1" stop-color="#a9bcae"/></linearGradient></defs>
+    <path d="M150 30h100c8 0 10 8 6 16-14 28-18 44 10 78 44 54 74 96 74 170 0 96-60 156-140 156S60 390 60 294c0-74 30-116 74-170 28-34 24-50 10-78-4-8-2-16 6-16z" fill="url(#vg)" stroke="#1d1b18" stroke-width="1.5"/>
+    <path d="M92 250c40 26 176 26 216 0M76 310c50 30 198 30 248 0" fill="none" stroke="#2c4a8a" stroke-width="2" opacity=".55"/>
+    <ellipse cx="200" cy="32" rx="52" ry="7" fill="#1d1b18" opacity=".8"/>
+  </svg>
+  <div class="eyebrow" id="heroEyebrow"></div>
+  <h1 id="heroTitle"></h1>
+  <p class="lead" id="heroLead"></p>
+  <div class="cta"><a class="btn" href="#archive">프로젝트 아카이브 보기</a><a class="btn ghost" href="#together">함께 할 수 있는 일</a></div>
+</div></header>
+
+<div class="wrap"><div class="stats" id="stats"></div></div>
+
+<section id="archive"><div class="wrap">
+  <div class="sec-head">
+    <div><div class="eyebrow">Archive</div><h2>프로젝트 아카이브</h2><p>보는 방식을 바꾸면 프로젝트들이 한데 모였다가 새 기준으로 다시 흩어집니다.</p></div>
+    <button class="btn" id="playArchive">▶ 지금 보기 그대로 발표</button>
+  </div>
+  <div class="toolbar">
+    <div class="modes" id="modes" role="group" aria-label="아카이빙 모드"></div>
+    <input id="q" type="search" placeholder="프로젝트·기관·키워드 검색" aria-label="검색">
+  </div>
+  <div class="mode-desc" id="modeDesc"></div>
+  <div id="stage"></div>
+  <div class="empty" id="empty" hidden>조건에 맞는 프로젝트가 없습니다.</div>
+</div></section>
+
+<section id="story"><div class="wrap">
+  <div class="sec-head"><div><div class="eyebrow">Story</div><h2>흙에서 시작한 사람</h2><p>도자기에서 강의로, 강의에서 프로젝트로. 지금의 일하는 방식이 만들어진 순서입니다.</p></div></div>
+  <div class="story" id="storyList"></div>
+</div></section>
+
+<section id="together"><div class="wrap">
+  <div class="sec-head"><div><div class="eyebrow">Work with us</div><h2>이런 일을 함께 하면 좋습니다</h2><p>각 제안은 실제로 해 본 프로젝트가 근거입니다. ‘근거 프로젝트 보기’를 누르면 아카이브가 해당 묶음으로 모입니다.</p></div></div>
+  <div class="offers" id="offers"></div>
+  <div class="fit" id="fit"></div>
+</div></section>
+
+<footer><div class="wrap">
+  <h2 id="ctaTitle"></h2><p id="ctaText"></p>
+</div></footer>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+<div id="deck" aria-hidden="true"></div>
+
+<!-- ═══════════════ 데이터: 여기만 고치면 사이트 전체가 바뀝니다 ═══════════════ -->
+<script>
+const SITE = {
+  brand: "[회사명]",
+  eyebrow: "[한 줄 정체성 · 예: 공예 기반 기획·교육 스튜디오]",
+  title: "[손으로 빚던 사람이,<br>이제 <em>프로젝트</em>를 빚습니다]",
+  lead: "[회사 소개 2~3문장 자리 — 누구와, 무엇을, 어떤 방식으로 하는 회사인지]",
+  ctaTitle: "[함께 빚을 다음 프로젝트]",
+  ctaText: "[연락처 · 이메일 · 전화 · SNS 자리]",
+  // 상단 대표 숫자 (정량 성과). value가 null이면 '—'로 표시됩니다.
+  stats: [
+    {label:"수행 프로젝트", value:null, unit:"건"},
+    {label:"활동 연수", value:null, unit:"년"},
+    {label:"협업 기관·기업", value:null, unit:"곳"},
+    {label:"누적 교육·참여 인원", value:null, unit:"명"}
+  ]
+};
+
+// 유사 프로젝트 묶음(분야). gallery = 그 분야 사진을 보여주는 방식
+const CATEGORIES = {
+  craft:   {label:"도자·공예",     color:"#b4603a", gallery:"quiet",   note:"여백이 많은 큰 컷으로 작품의 결을 보여줍니다"},
+  edu:     {label:"교육·강의",     color:"#2c4a8a", gallery:"contact", note:"현장의 여러 순간을 컨택트 시트처럼 모아 보여줍니다"},
+  exhibit: {label:"전시·공간",     color:"#6f9684", gallery:"wide",    note:"공간 전체가 보이는 넓은 컷으로 보여줍니다"},
+  brand:   {label:"브랜딩·콘텐츠", color:"#7a4a63", gallery:"mosaic",  note:"결과물을 모자이크로 한눈에 보여줍니다"},
+  local:   {label:"지역·행사",     color:"#b08a3c", gallery:"strip",   note:"시간 흐름대로 넘겨 보는 필름 스트립입니다"}
+};
+const ROLES = {plan:"기획·총괄", teach:"강의·교육 설계", make:"제작·디자인", run:"운영·실행"};
+const PARTNERS = {public:"공공기관·지자체", corp:"기업·브랜드", school:"학교·교육기관", culture:"문화예술 단체", self:"자체 프로젝트"};
+
+// 함께 할 수 있는 일. proof = 근거가 되는 분야(category) 또는 역할(role)
+const OFFERS = [
+  {title:"[제안 1 · 예: 공예 기반 교육 프로그램 설계]", text:"[어떤 문제를 어떻게 풀어 주는지 한두 문장]", who:"[이런 곳에 맞습니다]", out:"[결과물]", period:"[기간]", proof:{cat:"edu"}},
+  {title:"[제안 2 · 예: 전시·팝업 기획과 운영]",        text:"[어떤 문제를 어떻게 풀어 주는지 한두 문장]", who:"[이런 곳에 맞습니다]", out:"[결과물]", period:"[기간]", proof:{cat:"exhibit"}},
+  {title:"[제안 3 · 예: 브랜드 협업 제품·콘텐츠]",      text:"[어떤 문제를 어떻게 풀어 주는지 한두 문장]", who:"[이런 곳에 맞습니다]", out:"[결과물]", period:"[기간]", proof:{cat:"brand"}},
+  {title:"[제안 4 · 예: 지역 자원 연계 행사]",          text:"[어떤 문제를 어떻게 풀어 주는지 한두 문장]", who:"[이런 곳에 맞습니다]", out:"[결과물]", period:"[기간]", proof:{cat:"local"}}
+];
+const FIT = {
+  person: ["[이 사람과 하면 좋은 일 1 · 예: 강연·심사·자문]", "[이 사람과 하면 좋은 일 2]", "[이 사람과 하면 좋은 일 3]"],
+  company:["[이 회사와 하면 좋은 일 1 · 예: 용역·공동 기획]", "[이 회사와 하면 좋은 일 2]", "[이 회사와 하면 좋은 일 3]"]
+};
+
+// 이야기 (kind: 도자 | 강의 | 경험 | 회사)
+const STORY = [
+  {kind:"도자", when:"[연도]", tag:"도자기", title:"[도자기를 시작하다]", text:"[흙을 처음 만진 계기, 배운 곳, 작업의 방향]", points:["[전시·수상·작업 이력]"], lesson:"[이 시기가 남긴 것 · 예: 과정을 견디는 힘]"},
+  {kind:"도자", when:"[연도]", tag:"도자기", title:"[작가로 활동하다]", text:"[공방·전시·판매 경험]", points:["[주요 이력]"], lesson:"[이 시기가 남긴 것]"},
+  {kind:"강의", when:"[연도]", tag:"강사", title:"[가르치기 시작하다]", text:"[강의를 시작한 계기와 대상]", points:["[출강 기관 · 과목 · 누적 시수]"], lesson:"[이 시기가 남긴 것 · 예: 설명하는 능력]"},
+  {kind:"경험", when:"[연도]", tag:"다양한 경험", title:"[영역을 넓히다]", text:"[기획·운영·다른 분야 경험]", points:["[경험 1]","[경험 2]"], lesson:"[이 시기가 남긴 것]"},
+  {kind:"회사", when:"[연도]", tag:"회사", title:"[회사를 세우다]", text:"[창업 이유와 지금 하는 일]", points:["[법인·사업 분야]"], lesson:"[지금의 방식]"}
+];
+
+// 프로젝트. placeholder:true 인 항목은 자리 표시용입니다. photos 에 사진 경로를 넣으면 표지·갤러리에 쓰입니다.
+const P = (id,year,cat,role,partner)=>({id,year,cat,role,partner,placeholder:true,
+  title:`[프로젝트 ${String(id).padStart(2,"0")}]`, client:"[발주·협업 기관]", summary:"[무엇을, 왜, 어떻게 했는지 2~3문장]",
+  kpis:[{value:"[00]",label:"[정량 성과 1 · 예: 참여 인원]"},{value:"[00]",label:"[정량 성과 2 · 예: 만족도]"},{value:"[00]",label:"[정량 성과 3 · 예: 매출·조회]"}],
+  quals:["[정성 성과 1 · 예: 후속 사업으로 이어짐]","[정성 성과 2 · 예: 참여자 변화]"],
+  quote:{text:"[담당자·참여자 한마디]", by:"[이름 · 소속]"}, photos:[], tags:["[키워드]"]});
+const PROJECTS = [
+  P(1,2025,"exhibit","plan","public"), P(2,2025,"edu","teach","school"), P(3,2025,"brand","make","corp"),
+  P(4,2024,"local","run","public"),    P(5,2024,"edu","teach","public"), P(6,2024,"craft","make","self"), P(7,2024,"exhibit","plan","culture"),
+  P(8,2023,"brand","plan","corp"),     P(9,2023,"edu","teach","school"), P(10,2023,"local","plan","public"),
+  P(11,2022,"craft","make","culture"), P(12,2022,"edu","teach","corp"),  P(13,2022,"exhibit","run","public"),
+  P(14,2021,"craft","make","self"),    P(15,2021,"edu","teach","school"),P(16,2020,"craft","make","self")
+];
+</script>
+
+<script>
+(() => {
+const $ = (s,r=document)=>r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const byId = id => PROJECTS.find(p=>p.id===id);
+
+/* ── 기본 문구 ── */
+document.title = SITE.brand + " · 회사 소개";
+$("#brand").textContent = SITE.brand;
+$("#heroEyebrow").textContent = SITE.eyebrow;
+$("#heroTitle").innerHTML = SITE.title;
+$("#heroLead").textContent = SITE.lead;
+$("#ctaTitle").textContent = SITE.ctaTitle;
+$("#ctaText").textContent = SITE.ctaText;
+if (!PROJECTS.some(p=>p.placeholder)) $("#notice").remove();
+
+/* ── 표지: 사진이 없으면 분야별 무늬를 그립니다 ── */
+function art(p, i=0){
+  if (p.photos && p.photos[i]) return `<img src="${esc(p.photos[i])}" alt="${esc(p.title)} 사진 ${i+1}" loading="lazy">`;
+  const c = CATEGORIES[p.cat].color, s = p.id*7+i*13, r = n => ((Math.sin(s*n)*1e4)%1+1)%1;
+  const shapes = {
+    craft:  `<path d="M${140+r(1)*40} 60h60c-10 40 50 70 50 130s-40 90-80 90-80-30-80-90 60-90 50-130z" fill="${c}" opacity=".85"/><ellipse cx="${200+r(2)*10}" cy="62" rx="32" ry="5" fill="#1d1b18" opacity=".6"/>`,
+    edu:    Array.from({length:12},(_,k)=>`<circle cx="${50+(k%4)*100}" cy="${70+Math.floor(k/4)*85}" r="${16+r(k+1)*16}" fill="${c}" opacity="${.35+r(k+3)*.6}"/>`).join(""),
+    exhibit:`<rect x="30" y="${50+r(1)*30}" width="340" height="170" fill="none" stroke="${c}" stroke-width="3"/><rect x="${70+r(2)*40}" y="100" width="70" height="90" fill="${c}"/><rect x="${220+r(3)*40}" y="90" width="90" height="60" fill="${c}" opacity=".55"/><path d="M0 260h400" stroke="#1d1b18" opacity=".4"/>`,
+    brand:  `<rect x="${40+r(1)*30}" y="50" width="150" height="150" rx="20" fill="${c}"/><circle cx="${270+r(2)*30}" cy="${150+r(3)*40}" r="75" fill="#1d1b18" opacity=".8"/><rect x="150" y="170" width="110" height="80" fill="#f3efe6" opacity=".9"/>`,
+    local:  Array.from({length:7},(_,k)=>`<path d="M${k*62-10} 300l${30+r(k+1)*20}-${100+r(k+2)*130}l${30+r(k+3)*20} ${100+r(k+2)*130}z" fill="${c}" opacity="${.4+r(k+5)*.5}"/>`).join("")
+  }[p.cat];
+  return `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="사진 자리"><rect width="400" height="300" fill="${i%2?"#e4ddce":"#ebe5d8"}"/>${shapes}</svg>`;
+}
+
+/* ── 대표 숫자 ── */
+$("#stats").innerHTML = SITE.stats.map(s=>`<div class="stat"><div class="num" data-v="${s.value??""}">${s.value==null?"—":"0"}<small>${esc(s.unit)}</small></div><div class="lab">${esc(s.label)}</div></div>`).join("");
+new IntersectionObserver((es,o)=>es.forEach(e=>{ if(!e.isIntersecting) return; o.disconnect();
+  document.querySelectorAll(".num[data-v]").forEach(n=>{ const v=+n.dataset.v; if(!n.dataset.v) return; const t0=performance.now();
+    const tick=t=>{const k=Math.min(1,(t-t0)/1400), e=1-Math.pow(1-k,3); n.firstChild.textContent=Math.round(v*e).toLocaleString("ko-KR"); if(k<1) requestAnimationFrame(tick)}; requestAnimationFrame(tick); });
+})).observe($("#stats"));
+
+/* ── 아카이빙 모드 ── */
+const MODES = {
+  year:    {label:"연도별",     desc:"최근부터 거슬러 올라가는 연표입니다.", layout:"rows",  group:p=>p.year, sort:(a,b)=>b-a, name:k=>k, sub:n=>`${n}개 프로젝트`},
+  project: {label:"프로젝트별", desc:"모든 프로젝트를 한 장씩 펼쳐 봅니다.", layout:"grid"},
+  cluster: {label:"유사 프로젝트", desc:"성격이 비슷한 프로젝트끼리 묶었습니다.", layout:"cells", group:p=>p.cat, name:k=>CATEGORIES[k].label, color:k=>CATEGORIES[k].color, order:Object.keys(CATEGORIES)},
+  role:    {label:"맡은 역할",  desc:"우리가 그 프로젝트에서 실제로 한 일 기준입니다.", layout:"cells", group:p=>p.role, name:k=>ROLES[k], order:Object.keys(ROLES)},
+  partner: {label:"함께한 곳",  desc:"누구와 일했는지 기준입니다. 비슷한 기관이라면 여기서 사례를 찾으세요.", layout:"cells", group:p=>p.partner, name:k=>PARTNERS[k], order:Object.keys(PARTNERS)}
+};
+let mode = "year", query = "", focus = null;   // focus: 함께 할 일에서 넘어온 필터
+const stage = $("#stage"), cards = new Map(), labels = [];
+
+$("#modes").innerHTML = Object.entries(MODES).map(([k,m])=>`<button data-m="${k}" aria-pressed="${k===mode}">${m.label}</button>`).join("");
+$("#modes").onclick = e => { const b=e.target.closest("button"); if(!b) return; focus=null; setMode(b.dataset.m); };
+$("#q").oninput = e => { query=e.target.value.trim().toLowerCase(); arrange(false); };
+
+PROJECTS.forEach(p=>{
+  const el = document.createElement("button");
+  el.className="card"; el.type="button";
+  const k = p.kpis && p.kpis[0];
+  el.innerHTML = `<div class="cover">${art(p)}<span class="yr">${p.year}</span></div><div class="body"><div class="t">${esc(p.title)}</div><div class="c">${esc(p.client)} · ${CATEGORIES[p.cat].label}</div>${k?`<div class="k">${esc(k.value)} ${esc(k.label)}</div>`:""}</div>`;
+  el.onclick = ()=>openDetail(p.id);
+  stage.appendChild(el); cards.set(p.id, el);
+});
+
+function visible(){
+  return PROJECTS.filter(p=>{
+    if (focus && !Object.entries(focus).every(([k,v])=>p[k]===v)) return false;
+    if (!query) return true;
+    return [p.title,p.client,p.summary,p.year,CATEGORIES[p.cat].label,ROLES[p.role],PARTNERS[p.partner],...(p.tags||[])].join(" ").toLowerCase().includes(query);
+  });
+}
+function groupsOf(list){
+  const m = MODES[mode];
+  if (!m.group) return [{key:"all", items:[...list].sort((a,b)=>b.year-a.year||a.id-b.id)}];
+  const map = new Map(); list.forEach(p=>{const k=m.group(p); (map.get(k)||map.set(k,[]).get(k)).push(p)});
+  let keys=[...map.keys()]; keys = m.order ? m.order.filter(k=>map.has(k)) : keys.sort(m.sort);
+  return keys.map(k=>({key:k, label:m.name(k), color:m.color&&m.color(k), sub:(m.sub||(n=>`${n}건`))(map.get(k).length), items:map.get(k).sort((a,b)=>b.year-a.year||a.id-b.id)}));
+}
+
+/* 위치 계산 → {pos: Map(id→{x,y,w,h,compact,rot}), labels:[], height} */
+function compute(list){
+  const W = stage.clientWidth, m = MODES[mode], gs = groupsOf(list), pos = new Map(), labs = []; let H = 0;
+  if (m.layout==="grid"){
+    const cols = Math.max(1,Math.floor((W+18)/268)), w=(W-18*(cols-1))/cols, h=w*1.02;
+    gs[0].items.forEach((p,i)=>pos.set(p.id,{x:(i%cols)*(w+18), y:Math.floor(i/cols)*(h+18), w, h}));
+    H = Math.ceil(gs[0].items.length/cols)*(h+18);
+  } else if (m.layout==="rows"){
+    const narrow = W<700, lx = narrow?0:150, cols = Math.max(1,Math.floor((W-lx+16)/236)), w=(W-lx-16*(cols-1))/cols, h=w*1.05; let y=0;
+    gs.forEach(g=>{ labs.push({x:0,y,big:g.label,sub:g.sub}); if(narrow) y+=64;
+      g.items.forEach((p,i)=>pos.set(p.id,{x:lx+(i%cols)*(w+16), y:y+Math.floor(i/cols)*(h+16), w, h}));
+      y += Math.ceil(g.items.length/cols)*(h+16)+36; });
+    H = y;
+  } else { // cells: 묶음마다 한 칸, 그 안에 작은 카드가 모입니다
+    const ccols = W<620?1:W<1000?2:3, cw=(W-28*(ccols-1))/ccols, inner=3, tw=(cw-10*(inner-1))/inner, th=tw*.82;
+    const colY = Array(ccols).fill(0);
+    gs.forEach(g=>{ const c = colY.indexOf(Math.min(...colY)), x0=c*(cw+28), y0=colY[c];
+      labs.push({x:x0,y:y0,big:g.label,sub:g.sub,color:g.color,cell:true});
+      g.items.forEach((p,i)=>pos.set(p.id,{x:x0+(i%inner)*(tw+10), y:y0+58+Math.floor(i/inner)*(th+10), w:tw, h:th, compact:true, rot:((p.id*37)%5-2)*.6}));
+      colY[c] += 58+Math.ceil(g.items.length/inner)*(th+10)+40; });
+    H = Math.max(...colY);
+  }
+  return {pos, labs, H};
+}
+
+let timer;
+function arrange(gather=true){
+  clearTimeout(timer);
+  const list = visible(), {pos,labs,H} = compute(list);
+  $("#empty").hidden = list.length>0;
+  $("#modeDesc").textContent = MODES[mode].desc + (focus ? "  ·  ‘함께 할 일’ 근거 프로젝트만 보는 중 (모드를 누르면 해제)" : "");
+  labels.splice(0).forEach(l=>{l.classList.remove("on"); setTimeout(()=>l.remove(),400)});
+  const W = stage.clientWidth, curH = stage.offsetHeight||H;
+  const place = () => {
+    stage.style.height = Math.max(H,120)+"px";
+    let i=0;
+    cards.forEach((el,id)=>{ const t=pos.get(id);
+      if(!t){ el.classList.add("hide"); el.tabIndex=-1; return; }
+      el.classList.remove("hide"); el.tabIndex=0; el.classList.toggle("compact",!!t.compact);
+      el.style.transitionDelay = (gather? (i++)*28 : 0)+"ms";
+      el.style.width=t.w+"px"; el.style.height=t.h+"px"; el.style.zIndex="";
+      el.style.transform=`translate(${t.x}px,${t.y}px) rotate(${t.rot||0}deg)`; });
+    labs.forEach(l=>{ const d=document.createElement("div"); d.className="glabel"+(l.cell?" cell":"");
+      d.innerHTML=`<div class="big">${l.color?`<i style="background:${l.color}"></i>`:""}${esc(l.big)}</div><div class="sub">${esc(l.sub||"")}</div>`;
+      d.style.transform=`translate(${l.x}px,${l.y}px)`; stage.appendChild(d); labels.push(d); requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add("on"))); });
+  };
+  if (!gather) return place();
+  // 1단계: 모든 카드가 가운데로 모입니다
+  const cx=W/2, cy=Math.min(curH/2, 260); let n=0;
+  cards.forEach((el,id)=>{ if(el.classList.contains("hide")) return; const a=(n++)*2.4, r=14+n*3.2;
+    el.style.transitionDelay="0ms"; el.style.zIndex=10+n;
+    el.style.transform=`translate(${cx-el.offsetWidth/2+Math.cos(a)*r}px,${cy-el.offsetHeight/2+Math.sin(a)*r}px) rotate(${(n%7-3)*5}deg) scale(.5)`; });
+  // 2단계: 새 기준으로 흩어집니다
+  timer = setTimeout(place, 620);
+}
+function setMode(m){ mode=m; document.querySelectorAll("#modes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m)); arrange(true); }
+let rz; addEventListener("resize",()=>{clearTimeout(rz); rz=setTimeout(()=>arrange(false),150)});
+arrange(false);
+
+/* ── 프로젝트 상세 ── */
+const overlay=$("#overlay"), sheet=$("#sheet"); let lastFocus;
+function openDetail(id){
+  const p=byId(id), cat=CATEGORIES[p.cat]; lastFocus=document.activeElement;
+  const n = Math.max(p.photos?.length||0, p.photos?.length?0:6);
+  const rel = PROJECTS.filter(o=>o.cat===p.cat&&o.id!==p.id).slice(0,6);
+  sheet.innerHTML = `
+    <div class="top">${art(p)}<button class="x" aria-label="닫기">✕</button></div>
+    <div class="in">
+      <div class="eyebrow">${p.year} · ${esc(p.client)}</div>
+      <h2>${esc(p.title)}</h2>
+      <div class="meta"><span class="tag" style="border-color:${cat.color};color:${cat.color}">${cat.label}</span><span class="tag">${ROLES[p.role]}</span><span class="tag">${PARTNERS[p.partner]}</span>${(p.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
+      <p>${esc(p.summary)}</p>
+      <div class="kpis">${(p.kpis||[]).map(k=>`<div class="kpi"><b>${esc(k.value)}</b><span>${esc(k.label)}</span></div>`).join("")}</div>
+      <div class="two">
+        <div><h4>정성 성과</h4><ul class="quals">${(p.quals||[]).map(q=>`<li>${esc(q)}</li>`).join("")}</ul></div>
+        <div><h4>현장의 말</h4>${p.quote?`<blockquote>${esc(p.quote.text)}<cite>${esc(p.quote.by)}</cite></blockquote>`:""}</div>
+      </div>
+      <p class="gal-h" style="margin-top:34px">사진 아카이브 — ${cat.note}</p>
+      <div class="gal ${cat.gallery}">${Array.from({length:n},(_,i)=>`<figure>${art(p,i)}</figure>`).join("")}</div>
+      ${rel.length?`<p class="gal-h" style="margin-top:34px">비슷한 프로젝트</p><div class="rel">${rel.map(o=>`<button data-id="${o.id}">${o.year} · ${esc(o.title)}</button>`).join("")}</div>`:""}
+    </div>`;
+  overlay.classList.add("on"); overlay.scrollTop=0; document.body.style.overflow="hidden"; $(".x",sheet).focus();
+}
+function closeDetail(){ overlay.classList.remove("on"); document.body.style.overflow=""; lastFocus&&lastFocus.focus(); }
+overlay.onclick = e => { if(e.target===overlay||e.target.closest(".x")) return closeDetail(); const r=e.target.closest(".rel button"); if(r) openDetail(+r.dataset.id); };
+
+/* ── 이야기 ── */
+$("#storyList").innerHTML = STORY.map(s=>`<article class="chap k-${s.kind}"><div class="when">${esc(s.when)}<span>${esc(s.tag)}</span></div><div><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p><ul>${s.points.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><span class="lesson">→ ${esc(s.lesson)}</span></div></article>`).join("");
+
+/* ── 함께 할 일 ── */
+$("#offers").innerHTML = OFFERS.map((o,i)=>{ const n=PROJECTS.filter(p=>Object.entries(o.proof).every(([k,v])=>p[k]===v)).length;
+  return `<div class="offer"><div class="no">0${i+1}</div><h3>${esc(o.title)}</h3><p>${esc(o.text)}</p><dl><dt>대상</dt><dd>${esc(o.who)}</dd><dt>결과물</dt><dd>${esc(o.out)}</dd><dt>기간</dt><dd>${esc(o.period)}</dd></dl><button data-i="${i}">근거 프로젝트 ${n}건 보기 →</button></div>`; }).join("");
+$("#offers").onclick = e => { const b=e.target.closest("button"); if(!b) return; focus=OFFERS[b.dataset.i].proof; $("#archive").scrollIntoView(); setTimeout(()=>setMode("project"),350); };
+$("#fit").innerHTML = `<div><h4>이 사람과 — 개인으로</h4><ul>${FIT.person.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div><div><h4>이 회사와 — 조직으로</h4><ul>${FIT.company.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`;
+
+/* ── 발표 모드: 지금 보고 있는 모드·필터 순서 그대로 슬라이드가 됩니다 ── */
+const deck=$("#deck"); let slides=[], cur=0;
+function play(){
+  const gs = groupsOf(visible()), m = MODES[mode]; let html = `<div class="slide title"><div><div class="eyebrow" style="color:#b9b1a2">${esc(SITE.brand)}</div><h2>${m.label}</h2><p>${esc(m.desc)}</p></div></div>`;
+  gs.forEach(g=>{ if(g.label!=null) html += `<div class="slide title"><div><h2>${esc(g.label)}</h2><p>${esc(g.sub)}</p></div></div>`;
+    g.items.forEach(p=>{ html += `<div class="slide proj"><div class="pic">${art(p)}</div><div class="txt"><div class="eyebrow" style="color:${CATEGORIES[p.cat].color};filter:brightness(1.6)">${p.year} · ${CATEGORIES[p.cat].label} · ${esc(p.client)}</div><h2>${esc(p.title)}</h2><div class="sum">${esc(p.summary)}</div><div class="kp">${(p.kpis||[]).map(k=>`<div><b>${esc(k.value)}</b><span>${esc(k.label)}</span></div>`).join("")}</div><ul>${(p.quals||[]).map(q=>`<li>${esc(q)}</li>`).join("")}</ul></div></div>`; }); });
+  html += `<div class="slide title"><div><h2>${esc(SITE.ctaTitle)}</h2><p>${esc(SITE.ctaText)}</p></div></div>`;
+  deck.innerHTML = html + `<div class="deckbar"><button data-d="-1" aria-label="이전">←</button><span id="pg"></span><div class="prog"><i></i></div><button data-d="1" aria-label="다음">→</button><button data-d="x">닫기 (Esc)</button></div>`;
+  slides=[...deck.querySelectorAll(".slide")]; cur=0; show(); deck.classList.add("on"); deck.setAttribute("aria-hidden","false"); document.body.style.overflow="hidden";
+  deck.requestFullscreen && deck.requestFullscreen().catch(()=>{});
+}
+function show(){ slides.forEach((s,i)=>s.classList.toggle("cur",i===cur)); $("#pg").textContent=`${cur+1} / ${slides.length}`; $(".prog i",deck).style.width=((cur+1)/slides.length*100)+"%"; }
+function go(d){ cur=Math.max(0,Math.min(slides.length-1,cur+d)); show(); }
+function stop(){ deck.classList.remove("on"); deck.setAttribute("aria-hidden","true"); document.body.style.overflow=""; document.fullscreenElement && document.exitFullscreen(); }
+deck.onclick = e => { const b=e.target.closest("[data-d]"); if(b) return b.dataset.d==="x"?stop():go(+b.dataset.d); go(e.clientX<innerWidth/3?-1:1); };
+document.addEventListener("fullscreenchange",()=>{ if(!document.fullscreenElement && deck.classList.contains("on")) stop(); });
+$("#playTop").onclick = $("#playArchive").onclick = play;
+addEventListener("keydown",e=>{
+  if (deck.classList.contains("on")){ if(e.key==="Escape") stop(); else if(["ArrowRight"," ","PageDown","Enter"].includes(e.key)){e.preventDefault();go(1)} else if(["ArrowLeft","PageUp","Backspace"].includes(e.key)){e.preventDefault();go(-1)} }
+  else if (e.key==="Escape" && overlay.classList.contains("on")) closeDetail();
+});
+})();
+</script>
+</body>
+</html>

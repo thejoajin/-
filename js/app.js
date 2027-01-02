@@ -17,14 +17,22 @@ const ph = (v, hint) => has(v) ? esc(v) : `<span class="ph">${esc(hint)}</span>`
 const fmt = (n, d = 0) => Number(n).toLocaleString("ko-KR", { minimumFractionDigits: d, maximumFractionDigits: d });
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+let curId = null;
 const byId = id => PROJECTS.find(p => p.id === id);
 
 /* ═════════ 분류(차원) 엔진 ═════════ */
 const DIMS = TAX.dimensions.filter(d => !(d.auto === "budget" && SITE.showBudget === "hide"));
 const DIM = Object.fromEntries(DIMS.map(d => [d.key, d]));
+/* 오늘의 자리: 고른 조건과 몇 가지가 맞는지로 모읍니다 (거르지 않고 가까운 순서로) */
+const MATCH = TAX.match ? { ...TAX.match, axes: TAX.match.axes.filter(a => DIM[a.dim]), places: TAX.match.places || [] } : null;
+if (MATCH) DIM.match = { key: "match", auto: "match", label: "오늘의 자리", layout: "rows", desc: TAX.match.desc };
+const picks = () => MATCH ? MATCH.axes.filter(a => state.match[a.dim]) : [];
+const hitsOf = p => picks().filter(a => keysOf(p, DIM[a.dim]).includes(state.match[a.dim]));
+const place = () => MATCH && MATCH.places.find(x => x.key === state.match.place);
 const CATS = (DIM.category && DIM.category.values) || {};
 const cat = p => CATS[p.category] || { label: "", color: "#e0672f", gallery: "mosaic", note: "" };
 function keysOf(p, d) {
+  if (d.auto === "match") return [String(hitsOf(p).length)];
   if (d.auto === "year") return p.year != null && p.year !== "" ? [String(p.year)] : [];
   if (d.auto === "budget") {
     if (p.budgetBand) return [p.budgetBand];
@@ -35,13 +43,14 @@ function keysOf(p, d) {
 }
 function labelOf(d, k) {
   if (k === "_none") return "미분류";
+  if (d.auto === "match") { const n = picks().length; return !n ? "전체 프로젝트" : +k === n ? (n > 1 ? `${n}가지 모두 맞음` : "조건에 맞음") : +k ? `${k}가지 맞음` : "그 밖의 프로젝트"; }
   if (d.auto === "year") return k;
   if (d.auto === "budget") return (d.bands.find(b => b.key === k) || {}).label || k;
   return (d.values && d.values[k] && d.values[k].label) || k;
 }
 function orderOf(d, keys) {
   let o;
-  if (d.auto === "year") o = keys.filter(k => k !== "_none").sort((a, b) => b - a);
+  if (d.auto === "year" || d.auto === "match") o = keys.filter(k => k !== "_none").sort((a, b) => b - a);
   else { const base = d.auto === "budget" ? d.bands.map(b => b.key) : Object.keys(d.values || {}); o = base.filter(k => keys.includes(k)).concat(keys.filter(k => k !== "_none" && !base.includes(k))); }
   return keys.includes("_none") ? o.concat("_none") : o;
 }
@@ -49,11 +58,19 @@ const labelsOf = (p, key) => DIM[key] ? keysOf(p, DIM[key]).map(k => labelOf(DIM
 const won = v => v >= 10000 ? `${fmt(v / 10000, v % 10000 ? 1 : 0)}억 원` : `${fmt(v)}만 원`;
 
 /* ═════════ 사진 · 표지 ═════════ */
-function photosOf(p) { const l = []; if (has(p.cover)) l.push({ src: p.cover }); (p.photos || []).forEach(x => { const o = typeof x === "string" ? { src: x } : x; if (o && o.src && !l.some(y => y.src === o.src)) l.push(o); }); return l; }
+/* 얼굴 확인이 끝난 사진(face: "none" | "masked")만 화면에 나옵니다. SITE.photoGate 를 false 로 두면 전부 보입니다. */
+const photoObj = x => typeof x === "string" ? { src: x } : x;
+const photoOk = o => !!(o && o.src) && !o.broken && (SITE.photoGate === false || o.face === "none" || o.face === "masked");
+function photosOf(p) { const l = [], all = (p.photos || []).map(photoObj), cv = has(p.cover) ? photoObj(p.cover) : null;
+  if (cv) { const same = all.find(o => o && o.src === cv.src); l.push(same ? { ...same, ...cv } : cv); }
+  all.forEach(o => { if (o && o.src && !l.some(y => y.src === o.src)) l.push(o); });
+  return l.filter(o => photoOk(o) && !badSrc.has(o.src)); }
+const badSrc = new Set();
+const imgTag = (o, alt) => `<img src="${esc(o.src)}" alt="${esc(alt)}"${has(o.focus) ? ` style="object-position:${esc(o.focus)}"` : ""} loading="lazy" decoding="async">`;
 /* 사진이 없으면 분야별 무늬를 그립니다 (자리 표시) */
 function art(p, i = 0) {
   const pics = photosOf(p);
-  if (pics[i]) return `<img src="${esc(pics[i].src)}" alt="${esc(p.title || "프로젝트")} 사진 ${i + 1}" loading="lazy" decoding="async">`;
+  if (pics[i]) return imgTag(pics[i], pics[i].caption || `${p.title || "프로젝트"} 사진 ${i + 1}`);
   const c = cat(p).color || "#e0672f", kind = Math.max(0, Object.keys(CATS).indexOf(p.category)) % 5;
   let s = hash(p.id + ":" + i); const r = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
   let g = "";
@@ -76,6 +93,11 @@ function art(p, i = 0) {
   }
   return `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="사진 자리"><rect width="400" height="300" fill="${i % 2 ? "#23201c" : "#1b1916"}"/>${g}</svg>`;
 }
+
+/* 파일이 없거나 깨진 사진은 깨진 그림 대신 무늬로 바꿉니다 */
+document.addEventListener("error", e => { const im = e.target; if (!im || im.tagName !== "IMG") return; badSrc.add(im.getAttribute("src"));
+  const host = im.closest("[data-id]"), p = byId(host && !host.closest(".sheet-next") ? host.dataset.id : curId), fig = im.closest("figure"), ch = im.closest(".chap-photo");
+  if (ch) return ch.remove(); if (fig) return fig.remove(); if (p) im.outerHTML = art(p); else im.remove(); }, true);
 
 /* ═════════ 숫자 카운트업 ═════════ */
 function countTo(el, v, dur = 1.6) {
@@ -129,11 +151,12 @@ function statValue(s) {
   if (s.auto === "projects") return REAL.length;
   if (s.auto === "years") { const ys = REAL.map(p => +p.year).filter(Boolean); return ys.length ? new Date().getFullYear() - Math.min(...ys) + 1 : null; }
   if (s.auto === "clients") { const n = new Set(REAL.map(p => p.client).filter(has)).size; return n || null; }
-  if (s.auto.startsWith("kpi:")) { const u = s.auto.slice(4); let t = 0; REAL.forEach(p => (p.kpis || []).forEach(k => { if (k.unit === u && typeof k.value === "number") t += k.value; })); return t || null; }
+  if (s.auto.startsWith("kpi:")) { const u = s.auto.slice(4); let t = 0; REAL.forEach(p => (p.kpis || []).forEach(k => { if (k.unit === u && typeof k.value === "number") t += k.value; })); return +t.toFixed(2) || null; }
   return null;
 }
 const statsHTML = () => (SITE.stats || []).map(s => { const v = statValue(s);
-  return `<div class="stat"><div class="stat-n${v == null ? " empty" : ""}">${typeof v === "number" ? `<span data-count="${v}">0</span>` : `<span>${v == null ? "—" : esc(v)}</span>`}<small>${esc(s.unit || "")}</small></div><div class="stat-l">${esc(s.label)}</div></div>`; }).join("");
+  const len = v == null ? 0 : typeof v === "number" ? fmt(v).length : String(v).length;
+  return `<div class="stat"${len > 4 ? ` style="--fit:${(4.4 / len).toFixed(2)}"` : ""}><div class="stat-n${v == null ? " empty" : ""}">${typeof v === "number" ? `<span data-count="${v}">0</span>` : `<span>${v == null ? "—" : esc(v)}</span>`}<small>${esc(s.unit || "")}</small></div><div class="stat-l">${esc(s.label)}</div></div>`; }).join("");
 $("#stats").innerHTML = statsHTML();
 
 /* ═════════ 현장의 말 (정성) ═════════ */
@@ -165,7 +188,7 @@ const KIND = {
       <p class="chap-text" data-r>${ph(s.text, k.text)}</p>
       <ul data-r>${(has(s.points) ? s.points : [null]).map(x => `<li>${ph(x, "주요 이력 · 입력 예정")}</li>`).join("")}</ul>
       <div class="chap-lesson" data-r><b>남긴 것</b><span>${ph(s.lesson, "이 시기가 지금의 일에 남긴 것 · 입력 예정")}</span></div>
-      ${has(s.photo) ? `<div class="chap-photo" data-r><img src="${esc(s.photo)}" alt="" loading="lazy"></div>` : ""}
+      ${photoOk(photoObj(s.photo)) ? `<div class="chap-photo" data-r>${imgTag(photoObj(s.photo), s.photo.caption || s.title || "")}</div>` : ""}
     </article>`; }).join("");
   $("#storyTotal").textContent = String(STORY.length).padStart(2, "0");
 }
@@ -184,17 +207,18 @@ const sortP = (a, b) => (b.year || 0) - (a.year || 0) || (!!b.featured - !!a.fea
 }
 
 /* ═════════ 아카이브 ═════════ */
-const state = { view: DIMS[0] ? DIMS[0].key : "", filters: {}, q: "", featured: false };
+const state = { view: DIMS[0] ? DIMS[0].key : "", filters: {}, q: "", featured: false, match: {} };
 function readURL() {
   const u = new URLSearchParams(location.search);
   if (DIM[u.get("v")]) state.view = u.get("v");
   (u.get("f") || "").split(";").forEach(s => { const [k, v] = s.split(":"); if (DIM[k] && v) state.filters[k] = v.split(","); });
+  if (MATCH) (u.get("m") || "").split(";").forEach(s => { const [k, v] = s.split(":"); if (v && (k === "place" ? MATCH.places.some(x => x.key === v) : MATCH.axes.some(a => a.dim === k))) state.match[k] = v; });
   state.q = u.get("q") || ""; state.featured = u.get("ft") === "1";
 }
 function writeURL() {
   const u = new URLSearchParams(); u.set("v", state.view);
   const f = Object.entries(state.filters).filter(([, v]) => v.length).map(([k, v]) => `${k}:${v.join(",")}`).join(";");
-  if (f) u.set("f", f); if (state.q) u.set("q", state.q); if (state.featured) u.set("ft", "1");
+  if (f) u.set("f", f); const m = Object.entries(state.match).filter(([, v]) => v).map(([k, v]) => `${k}:${v}`).join(";"); if (m) u.set("m", m); if (state.q) u.set("q", state.q); if (state.featured) u.set("ft", "1");
   try { history.replaceState(null, "", location.pathname + "?" + u.toString().replace(/%3A/g, ":").replace(/%2C/g, ",").replace(/%3B/g, ";")); } catch (e) {}
 }
 readURL();
@@ -216,6 +240,7 @@ PROJECTS.forEach(p => {
   el.className = "card"; el.type = "button"; el.dataset.id = p.id; el.dataset.cursor = "보기"; el.style.setProperty("--c", c.color || "#e0672f");
   el.innerHTML = `<div class="card-cover">${art(p)}${p.year ? `<span class="card-yr">${esc(p.year)}</span>` : ""}${p.sample ? `<span class="card-s">예시 자리</span>` : ""}</div>
     <div class="card-body"><div class="card-t">${ph(p.title, "프로젝트명 · 입력 예정")}</div><div class="card-c">${[has(p.client) ? esc(p.client) : "", esc(c.label)].filter(Boolean).join(" · ")}</div>
+    <div class="card-m" hidden></div>
     ${k && has(k.value) ? `<div class="card-k"><b>${typeof k.value === "number" ? fmt(k.value, (String(k.value).split(".")[1] || "").length) : esc(k.value)}</b>${esc((k.unit || "") + " " + (k.label || ""))}</div>` : ""}</div>`;
   el._on = false; stage.appendChild(el); cards.set(p.id, el);
 });
@@ -225,7 +250,7 @@ stage.addEventListener("click", e => { const c = e.target.closest(".card"); if (
 function compute(list) {
   const W = stage.clientWidth, d = DIM[state.view], gs = groupsOf(list), pos = new Map(), labs = []; let H = 0;
   if (d.layout === "rows") {
-    const narrow = W < 760, lx = narrow ? 0 : Math.min(320, W * .24), gap = 16, cols = Math.max(narrow ? 2 : 1, Math.floor((W - lx + gap) / 250)), w = (W - lx - gap * (cols - 1)) / cols, h = w * 1.14; let y = 18;
+    const narrow = W < 760, lx = narrow ? 0 : Math.min(320, W * .24), gap = 16, cols = Math.max(narrow ? 2 : 1, Math.floor((W - lx + gap) / 250)), w = (W - lx - gap * (cols - 1)) / cols, h = w * (narrow ? 1.42 : 1.14); let y = 18;
     gs.forEach(g => { labs.push({ x: 0, y, w: W, name: g.label, sub: g.sub, color: g.color, cls: "big" + (d.auto === "year" ? "" : " txt"), line: true, maxw: narrow ? W : lx - 24 });
       if (narrow) y += d.auto === "year" ? 104 : 84;
       g.items.forEach((p, i) => pos.set(p.id, { x: lx + (i % cols) * (w + gap), y: y + Math.floor(i / cols) * (h + gap), w, h }));
@@ -249,7 +274,8 @@ function makeLabels(labs, delay) {
     gsap.from(el.children, { opacity: 0, y: 26, duration: .9, stagger: .06, delay: delay + i * .05 });
     if (l.line) gsap.fromTo(el.firstElementChild, { scaleX: 0, opacity: 1, y: 0 }, { scaleX: 1, duration: 1.2, ease: "expo.inOut", delay: delay + i * .05, overwrite: true }); });
 }
-function setCompact(L) { cards.forEach((el, id) => { const t = L.pos.get(id); if (t) el.classList.toggle("compact", !!t.compact); }); }
+function markHits() { const on = state.view === "match" && picks().length; cards.forEach((el, id) => { const m = $(".card-m", el), h = on ? hitsOf(byId(id)) : []; m.hidden = !h.length; m.textContent = h.map(a => labelOf(DIM[a.dim], state.match[a.dim])).join(" · "); }); }
+function setCompact(L) { markHits(); cards.forEach((el, id) => { const t = L.pos.get(id); if (t) el.classList.toggle("compact", !!t.compact); }); }
 
 /* 모였다가(gather) → 새 기준으로 흩어지기 */
 function arrange(gather) {
@@ -298,14 +324,26 @@ const countFor = (d, k) => PROJECTS.filter(p => keysOf(p, d).includes(k)).length
 $("#filters").innerHTML = DIMS.map(d => { const keys = orderOf(d, [...new Set(PROJECTS.flatMap(p => keysOf(p, d)))]);
   return keys.length ? `<div class="fl" data-k="${d.key}"><button type="button" aria-expanded="false">${esc(d.label.replace(/별$/, ""))}<em hidden></em></button><div class="fl-pop">${keys.map(k => `<button class="chip" data-val="${esc(k)}" aria-pressed="false">${esc(labelOf(d, k))}<small>${countFor(d, k)}</small></button>`).join("")}</div></div>` : ""; }).join("")
   + (PROJECTS.some(p => p.featured) ? `<button class="chip" id="ftChip" aria-pressed="false">대표 프로젝트만</button>` : "");
+if (MATCH) {
+  const sel = (k, label, opts) => `<label class="pick"><small>${esc(label)}</small><select data-k="${k}"><option value="">상관없음</option>${opts.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join("")}</select></label>`;
+  $("#match").innerHTML = MATCH.axes.map(a => { const d = DIM[a.dim], keys = d.auto === "budget" ? d.bands.map(b => b.key) : d.auto === "year" ? orderOf(d, [...new Set(PROJECTS.flatMap(p => keysOf(p, d)))]) : Object.keys(d.values || {}); return sel(a.dim, a.label, keys.filter(k => !(a.skip || []).includes(k)).map(k => [k, labelOf(d, k)])); }).join("")
+    + (MATCH.places.length ? sel("place", "자리", MATCH.places.map(x => [x.key, x.label])).replace("상관없음", "정하지 않음") : "");
+  $("#match").addEventListener("change", e => { const s = e.target.closest("select"); if (!s) return; const match = { ...state.match, [s.dataset.k]: s.value };
+    if (s.dataset.k === "place") { state.match = match; return updateBar(visible().length, DIM[state.view]); }
+    const any = Object.entries(match).some(([k, v]) => k !== "place" && v);
+    apply({ match, view: any ? "match" : DIMS[0].key });
+    if (any && stage.getBoundingClientRect().top > innerHeight * .8) { const g = groupsOf(visible())[0]; if (g) toast(+g.key ? `${g.label} · ${g.items.length}건` : "맞는 프로젝트가 아직 없습니다"); } });
+} else $("#matchRow").remove();
 const normF = f => JSON.stringify(Object.entries(f || {}).filter(([, v]) => v && v.length).map(([k, v]) => [k, [...v].sort()]).sort());
 function updateBar(n, d) {
   $$("button", tabs).forEach(b => b.setAttribute("aria-selected", b.dataset.v === state.view));
-  const act = $(`button[data-v="${state.view}"]`, tabs); if (act) Object.assign(pill.style, { left: act.offsetLeft + "px", top: act.offsetTop + "px", width: act.offsetWidth + "px", height: act.offsetHeight + "px" });
+  const act = $(`button[data-v="${state.view}"]`, tabs); pill.style.opacity = act ? 1 : 0; if (act) Object.assign(pill.style, { left: act.offsetLeft + "px", top: act.offsetTop + "px", width: act.offsetWidth + "px", height: act.offsetHeight + "px" });
   $$("#presets .chip").forEach(b => { const p = TAX.presets[b.dataset.i]; b.setAttribute("aria-pressed", p.view === state.view && normF(p.filters) === normF(state.filters) && !!p.featured === state.featured && !state.q); });
   $$("#filters .fl").forEach(fl => { const sel = state.filters[fl.dataset.k] || []; fl.classList.toggle("has", sel.length > 0); const em = $("em", fl); em.hidden = !sel.length; em.textContent = sel.length; $$(".chip", fl).forEach(c => c.setAttribute("aria-pressed", sel.includes(c.dataset.val))); });
   const ft = $("#ftChip"); if (ft) ft.setAttribute("aria-pressed", state.featured);
-  const any = normF(state.filters) !== "[]" || state.q || state.featured; $("#resetBtn").hidden = !any;
+  const any = normF(state.filters) !== "[]" || state.q || state.featured; $("#resetBtn").hidden = !any && !Object.values(state.match).some(Boolean);
+  $$("#match select").forEach(s => { s.value = state.match[s.dataset.k] || ""; s.parentElement.classList.toggle("has", !!s.value); });
+  $("#match").classList.toggle("on", state.view === "match");
   const nEl = $("#arcN"), o = { v: +nEl.textContent || 0 }; gsap.to(o, { v: n, duration: reduce ? 0 : .8, ease: "power2.out", onUpdate: () => nEl.textContent = Math.round(o.v) });
   $("#arcDesc").textContent = `건${any ? ` / 전체 ${PROJECTS.length}건` : ""} — ${d.label}로 묶음. ${d.desc || ""}`;
   if ($("#q").value !== state.q) $("#q").value = state.q;
@@ -314,7 +352,8 @@ function updateBar(n, d) {
 /* 기준을 바꿀 때 카드 무대가 화면에 잘 보이도록 도구 막대를 화면 위쪽에 맞춥니다 */
 let focusDelta = 0;
 function focusStage() {
-  const b = $(".arc-bar").getBoundingClientRect(), s = stage.getBoundingClientRect(), d = b.top - 84;
+  if (state.view === "match" && !wide()) return;      // 휴대폰에서는 이어서 고를 수 있게 그 자리에 둡니다
+  const b = $(state.view === "match" ? "#matchRow" : ".arc-bar").getBoundingClientRect(), s = stage.getBoundingClientRect(), d = b.top - 84;
   if (overlay.classList.contains("on") || (s.top < innerHeight * .46 && b.top > 0) || Math.abs(d) < 30) return;
   focusDelta = d;
   if (lenis) lenis.scrollTo(scrollY + d, { duration: .8, force: true }); else scrollTo(0, scrollY + d);
@@ -330,7 +369,7 @@ $("#filters").addEventListener("click", e => {
 });
 document.addEventListener("click", e => { if (!e.target.closest(".fl")) $$("#filters .fl.open").forEach(x => x.classList.remove("open")); });
 let qT; $("#q").addEventListener("input", e => { clearTimeout(qT); qT = setTimeout(() => apply({ q: e.target.value }, false), 180); });
-$("#resetBtn").addEventListener("click", () => apply({ filters: {}, q: "", featured: false }));
+$("#resetBtn").addEventListener("click", () => apply({ filters: {}, q: "", featured: false, match: {}, view: state.view === "match" ? DIMS[0].key : state.view }));
 $("#copyBtn").addEventListener("click", async () => { try { await navigator.clipboard.writeText(location.href); toast("이 화면의 링크를 복사했습니다"); } catch (e) { toast("주소창의 주소를 복사해 쓰세요"); } });
 function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2200); }
 
@@ -347,7 +386,7 @@ const fitCol = (k, t, list) => `<div data-r><h4>${k}<b>${t}</b></h4>${has(list) 
 $("#fit").innerHTML = fitCol("개인으로", "이 사람과", FIT.person) + fitCol("조직으로", "이 회사와", FIT.company);
 
 /* ═════════ 프로젝트 상세 ═════════ */
-const overlay = $("#overlay"), sheet = $("#sheet"); let lastFocus, curId;
+const overlay = $("#overlay"), sheet = $("#sheet"); let lastFocus;
 function openDetail(id, fromEl) {
   const p = byId(id); if (!p) return; const c = cat(p), pics = photosOf(p), list = visible(), ord = groupsOf(list.includes(p) ? list : PROJECTS).flatMap(g => g.items), ix = ord.indexOf(p);
   const prev = ord[ix - 1], next = ord[ix + 1], rel = PROJECTS.filter(o => o.category === p.category && o !== p).sort(sortP).slice(0, 4);
@@ -372,7 +411,7 @@ function openDetail(id, fromEl) {
         <div><h4>현장의 말</h4>${p.quote && has(p.quote.text) ? `<blockquote>${esc(p.quote.text)}${has(p.quote.by) ? `<cite>${esc(p.quote.by)}</cite>` : ""}</blockquote>` : `<span class="ph-block">담당자·참여자 한마디 · 입력 예정</span>`}</div>
       </div>
       <h4 class="gal-h">사진${has(c.note) ? ` — ${esc(c.note)}` : ""}</h4>
-      ${galN ? `<div class="gal ${esc(c.gallery || "mosaic")}">${Array.from({ length: galN }, (_, i) => `<figure>${art(p, i)}${pics[i] && has(pics[i].caption) ? `<figcaption>${esc(pics[i].caption)}</figcaption>` : ""}</figure>`).join("")}</div>` : `<span class="ph-block">사진 · 입력 예정</span>`}
+      ${galN ? `<div class="gal ${esc(c.gallery || "mosaic")}">${Array.from({ length: galN }, (_, i) => `<figure${pics[i] ? ` data-zoom="${i}" tabindex="0" role="button" aria-label="사진 크게 보기" data-cursor="크게"` : ""}>${art(p, i)}${pics[i] && has(pics[i].caption) ? `<figcaption>${esc(pics[i].caption)}</figcaption>` : ""}</figure>`).join("")}</div>` : `<span class="ph-block">사진 · 입력 예정</span>`}
       ${rel.length ? `<h4 class="gal-h">같은 항목의 프로젝트</h4><div class="rel">${rel.map(o => `<button data-id="${esc(o.id)}"><span class="rel-pic">${art(o)}</span><span><b>${ph(o.title, "입력 예정")}</b><small>${[o.year, esc(o.client)].filter(has).join(" · ")}</small></span></button>`).join("")}</div>` : ""}
       <div class="sheet-next">${prev ? `<button data-id="${esc(prev.id)}"><small>← 이전</small>${ph(prev.title, "프로젝트 · 입력 예정")}</button>` : "<span></span>"}${next ? `<button data-id="${esc(next.id)}"><small>다음 →</small>${ph(next.title, "프로젝트 · 입력 예정")}</button>` : "<span></span>"}</div>
     </div>`;
@@ -390,6 +429,16 @@ function openDetail(id, fromEl) {
   gsap.from(split($(".sheet-head h2", sheet)), { yPercent: 115, duration: 1.1, stagger: .05, delay: r ? .5 : .2 });
   gsap.from($$(".sheet-head .eyebrow,[data-a]", sheet), { opacity: 0, y: 30, duration: 1, stagger: .1, delay: r ? .65 : .3 });
 }
+/* 사진 크게 보기 */
+const zoom = $("#zoom"); let zPics = [], zI = 0, zFrom;
+function zoomShow(i, dir) { zI = (i + zPics.length) % zPics.length; const o = zPics[zI];
+  $("img", zoom).src = o.src; $("img", zoom).alt = o.caption || "사진"; $("p", zoom).innerHTML = `<b>${zI + 1} / ${zPics.length}</b>${esc(o.caption || "")}`;
+  if (!reduce) gsap.fromTo($("img", zoom), { opacity: 0, x: dir * 60, scale: dir ? 1 : .94 }, { opacity: 1, x: 0, scale: 1, duration: .6, overwrite: true }); }
+function zoomOpen(fig) { zPics = photosOf(byId(curId)); zFrom = fig; zoom.classList.toggle("one", zPics.length < 2); zoom.classList.add("on"); zoomShow(+fig.dataset.zoom, 0); $(".zoom-x", zoom).focus({ preventScroll: true }); }
+function zoomClose() { zoom.classList.remove("on"); $("img", zoom).removeAttribute("src"); zFrom && zFrom.focus({ preventScroll: true }); }
+zoom.addEventListener("click", e => { const b = e.target.closest("[data-z]"); b ? zoomShow(zI + +b.dataset.z, +b.dataset.z) : zoomClose(); });
+overlay.addEventListener("click", e => { const f = e.target.closest("[data-zoom]"); if (f) zoomOpen(f); });
+overlay.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-zoom]")) { e.preventDefault(); zoomOpen(e.target); } });
 function closeDetail() {
   if (!overlay.classList.contains("on")) return;
   const end = () => { overlay.classList.remove("on"); sheet.innerHTML = ""; gsap.set(sheet, { clearProps: "all" }); document.documentElement.style.overflow = ""; lenis && lenis.start(); lastFocus && lastFocus.focus && lastFocus.focus({ preventScroll: true }); };
@@ -401,11 +450,15 @@ overlay.addEventListener("scroll", () => { const t = $(".sheet-art", sheet); if 
 /* ═════════ 발표 모드 — 지금 보고 있는 묶음·조건 그대로 슬라이드가 됩니다 ═════════ */
 const deck = $("#deck"); let slides = [], cur = 0, deckT0 = 0, deckTick, idleT;
 function buildDeck() {
-  const d = DIM[state.view], gs = groupsOf(visible()), brand = ph(SITE.brand, "회사명");
+  /* 오늘의 자리로 모은 상태면 맞는 사례부터, 고른 자리에 맞는 수만큼만 담습니다. 조건 이름은 슬라이드에 적지 않습니다. */
+  const d = DIM[state.view], isM = state.view === "match", lim = (place() || {}).limit || Infinity; let gs = groupsOf(visible()), left = lim;
+  if (isM && picks().length && gs.some(g => +g.key)) gs = gs.filter(g => +g.key);
+  gs = gs.map(g => { const items = g.items.slice(0, left); left -= items.length; return { ...g, items }; }).filter(g => g.items.length);
+  const noCover = isM || lim !== Infinity, brand = ph(SITE.brand, "회사명");
   let h = `<section class="slide s-title"><p class="eyebrow" data-a>${brand}${has(SITE.identity) ? ` — ${esc(SITE.identity)}` : ""}</p><h2 data-a>${has(SITE.headline) ? SITE.headline : brand}</h2>${has(SITE.lead) ? `<p data-a>${esc(SITE.lead)}</p>` : ""}</section>`;
   h += `<section class="slide s-stats"><p class="eyebrow" data-a><b>Proof</b>정량 성과</p><div class="stats" data-a>${statsHTML()}</div></section>`;
   gs.forEach((g, gi) => {
-    h += `<section class="slide s-group"><p class="eyebrow" data-a>${esc(d.label)} · ${gi + 1} / ${gs.length}</p><h2 data-a>${esc(g.label)}</h2><p data-a>${esc(g.sub)}</p><div class="g-thumbs" data-a>${g.items.slice(0, 8).map(p => `<div>${art(p)}</div>`).join("")}</div></section>`;
+    if (!noCover) h += `<section class="slide s-group"><p class="eyebrow" data-a>${esc(d.label)} · ${gi + 1} / ${gs.length}</p><h2 data-a>${esc(g.label)}</h2><p data-a>${esc(g.sub)}</p><div class="g-thumbs" data-a>${g.items.slice(0, 8).map(p => `<div>${art(p)}</div>`).join("")}</div></section>`;
     g.items.forEach(p => { const c = cat(p);
       h += `<section class="slide s-proj"><div class="s-pic"><div>${art(p)}</div></div><div class="s-txt" style="--c:${c.color}">
         <p class="eyebrow" data-a><i></i>${[p.year, esc(c.label), has(p.client) ? esc(p.client) : ""].filter(has).join(" · ")}</p><h2 data-a>${ph(p.title, "프로젝트명 · 입력 예정")}</h2>
@@ -453,7 +506,9 @@ document.addEventListener("fullscreenchange", () => { if (!document.fullscreenEl
 $("#playTop").addEventListener("click", playDeck); $("#playArchive").addEventListener("click", playDeck);
 addEventListener("keydown", e => {
   const typing = /INPUT|TEXTAREA/.test((e.target.tagName || ""));
-  if (deck.classList.contains("on")) {
+  if (zoom.classList.contains("on")) {
+    if (e.key === "Escape") zoomClose(); else if (e.key === "ArrowRight") zoomShow(zI + 1, 1); else if (e.key === "ArrowLeft") zoomShow(zI - 1, -1);
+  } else if (deck.classList.contains("on")) {
     if (e.key === "Escape") stopDeck();
     else if (["ArrowRight", "ArrowDown", " ", "PageDown", "Enter"].includes(e.key)) { e.preventDefault(); deckGo(1); }
     else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); deckGo(-1); }
@@ -482,14 +537,17 @@ function regather() { arrange(true); }
 
 /* ═════════ 배경 그릇 ═════════ */
 const V = (!reduce && window.Vessel) ? Vessel.init($("#gl")) : null;
+let chShape = "";
+const fitShape = () => ({ many: .74, orbit: .7 }[chShape] || 1);   // 옆으로 넓은 형태는 줄여서 글자를 가리지 않게 합니다
 const SCENES = {
   hero: () => ({ x: wide() ? .5 : 0, y: wide() ? .16 : .3, scale: wide() ? .86 : 1, alpha: wide() ? .95 : .6, explode: 0 }),
   proof: () => ({ x: 0, y: 0, scale: 1.45, alpha: .42, explode: .85 }),
-  story: () => ({ x: wide() ? -.5 : 0, y: wide() ? .08 : .2, scale: wide() ? .92 : .8, alpha: wide() ? .95 : .28, explode: 0 }),
+  storyHead: () => ({ x: wide() ? .5 : 0, y: wide() ? .42 : .2, scale: wide() ? .72 : .8, alpha: wide() ? .95 : .28, explode: 0 }),
+  story: () => ({ x: wide() ? -.5 : 0, y: wide() ? .1 : .56, scale: (wide() ? .9 : .62) * fitShape(), alpha: wide() ? .95 : .28, explode: 0 }),
   featured: () => ({ alpha: 0, explode: .6 }),
   archive: () => ({ alpha: 0, explode: .6 }),
-  together: () => ({ x: wide() ? .5 : 0, y: 0, scale: 1.3, alpha: .4, explode: 0 }),
-  contact: () => ({ x: wide() ? .5 : 0, y: wide() ? .1 : .35, scale: 1.05, alpha: wide() ? .9 : .5, explode: 0 })
+  together: () => ({ x: wide() ? .5 : 0, y: 0, scale: 1.3, alpha: .16, explode: 0 }),
+  contact: () => ({ x: wide() ? .5 : 0, y: wide() ? .34 : .45, scale: wide() ? .88 : .95, alpha: wide() ? .9 : .5, explode: 0 })
 };
 let scene = "";
 function setScene(n, dur) { if (!V || scene === n) return; scene = n; V.set(SCENES[n](), dur); if (n === "hero" || n === "contact") V.morph("moon"); if (n === "together") V.morph("orbit"); }
@@ -497,11 +555,15 @@ function setScene(n, dur) { if (!V || scene === n) return; scene = n; V.set(SCEN
 /* ═════════ 스크롤 연출 ═════════ */
 function initMotion() {
   // 섹션별 배경 장면
-  ["hero", "proof", "story", "featured", "archive", "together", "contact"].forEach(id => ScrollTrigger.create({ trigger: "#" + id, start: "top 55%", end: "bottom 55%", onToggle: s => s.isActive && setScene(id) }));
+  ["hero", "proof", "featured", "archive", "together", "contact"].forEach(id => ScrollTrigger.create({ trigger: "#" + id, start: "top 55%", end: "bottom 55%", onToggle: s => s.isActive && setScene(id) }));
+  ScrollTrigger.create({ trigger: "#story", start: "top 55%", endTrigger: "#storyList", end: "top 30%", onToggle: s => s.isActive && setScene("storyHead") });
+  ScrollTrigger.create({ trigger: "#storyList", start: "top 30%", endTrigger: "#story", end: "bottom 55%", onToggle: s => s.isActive && setScene("story") });
 
   // 내비
   const nav = $("#nav"), bar = $("#progress");
-  ScrollTrigger.create({ start: 0, end: "max", onUpdate: s => { bar.style.transform = `scaleX(${s.progress})`; nav.classList.toggle("hide", s.direction > 0 && s.scroll() > innerHeight * .6); } });
+  ScrollTrigger.create({ start: 0, end: "max", onUpdate: s => { bar.style.transform = `scaleX(${s.progress})`;  } });
+  let lastY = scrollY; const onY = () => { const y = scrollY; if (Math.abs(y - lastY) < 4) return; nav.classList.toggle("solid", y > innerHeight * .8); nav.classList.toggle("hide", y > lastY && y > innerHeight * .6); lastY = y; };
+  addEventListener("scroll", onY, { passive: true });
   $$(".nav-links a").forEach(a => ScrollTrigger.create({ trigger: a.dataset.go, start: "top 50%", end: "bottom 50%", onToggle: s => a.classList.toggle("on", s.isActive) }));
 
   if (reduce) { runCounts(document); return; }
@@ -525,20 +587,23 @@ function initMotion() {
   const setCh = i => { if (i === curCh) return; const s = STORY[i], dir = i > curCh ? 1 : -1; curCh = i; noEl.textContent = String(i + 1).padStart(2, "0");
     const old = kindEl.firstElementChild, nu = document.createElement("span"); nu.textContent = s._label;
     if (!old || old.textContent !== s._label) { kindEl.appendChild(nu); gsap.from(nu, { yPercent: 110 * dir, duration: .9 }); if (old) gsap.to(old, { yPercent: -110 * dir, duration: .9, onComplete: () => old.remove() }); }
-    if (V && scene === "story") V.morph(s._shape); };
+    chShape = s._shape; if (V && scene.startsWith("story")) { V.morph(s._shape); if (scene === "story") V.set(SCENES.story(), 1.6); } };
   $$(".chap").forEach((c, i) => ScrollTrigger.create({ trigger: c, start: "top 58%", end: "bottom 58%", onToggle: s => s.isActive && setCh(i) }));
   ScrollTrigger.create({ trigger: "#story", start: "top 55%", end: "bottom 55%", onEnter: () => V && curCh >= 0 && V.morph(STORY[curCh]._shape), onEnterBack: () => V && curCh >= 0 && V.morph(STORY[curCh]._shape) });
   gsap.to("#storyBar", { scaleX: 1, ease: "none", scrollTrigger: { trigger: "#storyList", start: "top 58%", end: "bottom 58%", scrub: true } });
-  if (STORY[0]) { const nu = document.createElement("span"); nu.textContent = STORY[0]._label; kindEl.appendChild(nu); curCh = 0; }
+  if (STORY[0]) { const nu = document.createElement("span"); nu.textContent = STORY[0]._label; kindEl.appendChild(nu); curCh = 0; chShape = STORY[0]._shape; }
 
   // 대표 프로젝트: 세로 스크롤이 가로 이동으로
   const track = $("#featTrack");
   gsap.matchMedia().add("(min-width: 821px)", () => {
     const dist = () => Math.max(track.scrollWidth - innerWidth, 0);
-    const tw = gsap.to(track, { x: () => -dist(), ease: "none", scrollTrigger: { trigger: "#featured", start: "top top", end: () => "+=" + dist(), pin: true, scrub: .7, invalidateOnRefresh: true, anticipatePin: 1 } });
+    const tw = gsap.to(track, { x: () => -dist(), ease: "none", scrollTrigger: { trigger: "#featured", start: "top top", end: () => "+=" + dist(), pin: true, refreshPriority: 1, scrub: .7, invalidateOnRefresh: true, anticipatePin: 1 } });
     $$(".fp", track).forEach(p => { gsap.fromTo($(".fp-pic>div", p), { xPercent: -7 }, { xPercent: 7, ease: "none", scrollTrigger: { trigger: p, containerAnimation: tw, start: "left right", end: "right left", scrub: true } });
       gsap.from($(".fp-no", p), { yPercent: 80, opacity: 0, duration: 1, scrollTrigger: { trigger: p, containerAnimation: tw, start: "left 85%", toggleActions: "play none none reverse" } }); });
   });
+
+  const fio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { runCounts(e.target); fio.unobserve(e.target); } }), { threshold: .4 });
+  $$(".fp-kpi", track).forEach(k => fio.observe(k));
 
   // 아카이브: 처음 들어올 때 한 번 모였다 흩어집니다
   ScrollTrigger.create({ trigger: stage, start: "top 75%", once: true, onEnter: () => { cards.forEach(el => { if (el._on) gsap.set(el, { opacity: 0 }); }); arrange(true); } });
@@ -559,6 +624,7 @@ if (fine && !reduce) {
 }
 
 /* ═════════ 시작 ═════════ */
+if (window.self !== window.top) $("#copyBtn").hidden = true;   // 미리보기 틀 안에서는 상황별 링크가 만들어지지 않습니다
 arrange(0);
 let rz, lastW = innerWidth; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (innerWidth !== lastW) { lastW = innerWidth; arrange(0); if (V && scene) { const n = scene; scene = ""; setScene(n, .6); } } }, 180); });
 
@@ -573,7 +639,7 @@ function intro() {
     .from(words, { yPercent: 115, duration: 1.3, stagger: .06 }, .45)
     .from(".hero-eyebrow,.hero-foot>*,.hero-scroll", { opacity: 0, y: 30, duration: 1.1, stagger: .1 }, .9)
     .from("#nav>*", { opacity: 0, y: -20, duration: 1, stagger: .08 }, .8);
-  ScrollTrigger.refresh();
+  ScrollTrigger.sort(); ScrollTrigger.refresh();   // 가로 이동 구간의 길이를 먼저 잰 뒤 아래 섹션 위치를 계산합니다
 }
 function boot() {
   if (reduce) return intro();

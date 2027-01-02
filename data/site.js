@@ -19,6 +19,9 @@ window.SITE = {
   // 금액 공개 방식: "band" = 금액대만 표시 / "exact" = 실제 금액도 표시 / "hide" = 금액 관련 표시 안 함
   showBudget: "band",
 
+  // 사진 공개 기준: true 면 얼굴 확인이 끝난 사진(face: "none" 또는 "masked")만 화면에 나옵니다.
+  photoGate: true,
+
   /* 대표 숫자(정량 성과)
      value 를 직접 적으면 그 값을 쓰고, null 이면 auto 규칙으로 data/projects.js 에서 자동 집계합니다.
      auto: "projects"(프로젝트 수) | "years"(활동 연수) | "clients"(협업 기관 수) | "kpi:단위"(해당 단위 KPI 합계, 예: "kpi:명") */
@@ -32,7 +35,7 @@ window.SITE = {
 
 /* 이야기 — 도자기에서 강사, 다양한 경험, 회사까지.
    kind: "도자" | "강의" | "경험" | "회사"  (kind 에 따라 배경의 그릇 형상이 바뀝니다)
-   장(章)은 자유롭게 추가·삭제할 수 있습니다. photo 는 선택. */
+   장(章)은 자유롭게 추가·삭제할 수 있습니다. photo 는 선택: { src: "assets/photos/…", face: "none" } */
 window.STORY = [
   { kind: "도자", when: "", title: "", text: "", points: [], lesson: "", photo: "" },
   { kind: "도자", when: "", title: "", text: "", points: [], lesson: "", photo: "" },

@@ -73,6 +73,24 @@ window.TAXONOMY = {
       } }
   ],
 
+  /* 오늘의 자리 — 만나는 분·찾는 일·바라는 결과·예산을 고르면, 맞는 조건이 많은 프로젝트부터 모입니다.
+     axes : dim 은 위 dimensions 의 key, skip 은 고르기에서 뺄 값
+     places: 자리의 길이. limit 은 발표 모드에 담을 프로젝트 수 (없으면 전부) */
+  match: {
+    desc: "고른 조건과 많이 맞는 프로젝트부터 보여 줍니다.",
+    axes: [
+      { dim: "partner",  label: "만나는 분", skip: ["self"] },
+      { dim: "category", label: "찾는 일" },
+      { dim: "outcome",  label: "바라는 결과" },
+      { dim: "budget",   label: "예산" }
+    ],
+    places: [
+      { key: "hello", label: "짧은 인사 · 3건", limit: 3 },
+      { key: "table", label: "미팅 · 6건",      limit: 6 },
+      { key: "stage", label: "발표장 · 전체" }
+    ]
+  },
+
   /* 상황별 보기 — 미팅·소개 자리에 맞춰 한 번에 모이는 프리셋.
      view: 묶는 기준(key) / filters: 조건 / featured: true 면 대표 프로젝트만
      주소창의 ?v=…&f=… 로도 같은 화면을 바로 열 수 있어, 상황별 링크를 미리 만들어 둘 수 있습니다. */

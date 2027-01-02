@@ -29,10 +29,12 @@
      quals: ["정성 성과 문장", "…"],     // 정성 성과
      quote: { text: "담당자·참여자 한마디", by: "이름 · 소속" },
 
-     cover: "assets/photos/2024-sample-slug/cover.jpg",
-     photos: [                           // 문자열 또는 {src, caption}
-       "assets/photos/2024-sample-slug/01.jpg",
-       { src: "assets/photos/2024-sample-slug/02.jpg", caption: "현장 설명" }
+     // 사진마다 얼굴 확인 결과를 적습니다. face 가 없으면 화면에 나오지 않습니다.
+     //   "none" = 알아볼 수 있는 얼굴 없음 / "masked" = 얼굴을 가린 사본
+     cover: { src: "assets/photos/2024-sample-slug/cover.jpg", face: "none" },
+     photos: [                           // caption(설명), focus(잘릴 때 남길 위치, 예: "50% 20%")는 선택
+       { src: "assets/photos/2024-sample-slug/01.jpg", face: "masked", caption: "현장 설명" },
+       { src: "assets/photos/2024-sample-slug/02.jpg", face: "none", focus: "50% 20%" }
      ],
      tags: ["키워드"],
      links: [{ label: "기사", url: "https://…" }],

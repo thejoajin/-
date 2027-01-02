@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0d0c0a">
 <title>회사 소개 · 아카이브</title>
-<meta name="claude:search" content="회사 소개 홈페이지 틀. 스크롤에 따라 입자 그릇이 형태를 바꾸는 모션그래픽과, 프로젝트를 연도·항목·성격유형·금액대·성과 기준으로 다시 묶어 보는 아카이브, 발표 모드 슬라이드가 들어 있습니다. 어두운 바탕에 주황 강조색을 쓴 포트폴리오·회사 소개 페이지입니다.">
+<meta name="claude:search" content="회사 소개 홈페이지 틀. 스크롤에 따라 입자 그릇이 형태를 바꾸는 모션그래픽과, 프로젝트를 연도·항목·성격유형·금액대·성과 기준으로 다시 묶거나 만나는 분·찾는 일·예산에 맞춰 모으는 아카이브, 발표 모드 슬라이드가 들어 있습니다. 어두운 바탕에 주황 강조색을 쓴 포트폴리오·회사 소개 페이지입니다.">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="is-loading">
@@ -103,6 +103,11 @@
         <p class="sec-desc" data-reveal>같은 프로젝트를 연도·항목·성격·금액·성과 기준으로 묶어 봅니다. 기준을 바꾸면 한데 모였다가 새 묶음으로 흩어집니다.</p>
       </div>
 
+      <div class="today" id="matchRow" data-reveal>
+        <p class="today-k">오늘의 자리에 맞춰 모으기</p>
+        <div class="match" id="match"></div>
+      </div>
+
       <div class="arc-bar" data-reveal>
         <div class="arc-row">
           <span class="arc-k">묶는 기준</span>
@@ -162,6 +167,8 @@
 
 <!-- 프로젝트 상세 -->
 <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="프로젝트 상세" data-lenis-prevent><div class="sheet" id="sheet"></div></div>
+<!-- 사진 크게 보기 -->
+<div class="zoom" id="zoom" role="dialog" aria-modal="true" aria-label="사진 크게 보기"><img alt=""><p></p><button class="zoom-x" aria-label="닫기">✕</button><button class="zoom-p" data-z="-1" aria-label="이전 사진">←</button><button class="zoom-n" data-z="1" aria-label="다음 사진">→</button></div>
 <!-- 발표 모드 -->
 <div class="deck" id="deck" aria-hidden="true" data-lenis-prevent></div>
 
